@@ -1,0 +1,46 @@
+name: sim
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Regenerate test vectors and check they match what's committed
+        run: |
+          python3 tb/gen_vectors.py
+          git diff --exit-code -- tb/add8_vectors.txt
+
+      # Self-checking testbenches. A failure prints and the grep below catches it.
+      - name: make sim TOP=traffic
+        run: make sim TOP=traffic | tee /tmp/traffic.log
+
+      - name: make sim TOP=add8
+        run: make sim TOP=add8 | tee /tmp/add8.log
+
+      - name: make sim TOP=button_demo
+        run: make sim TOP=button_demo | tee /tmp/button_demo.log
+
+      - name: make sim TOP=timing_probe
+        run: make sim TOP=timing_probe | tee /tmp/timing_probe.log
+
+      - name: make sim TOP=blink
+        run: make sim TOP=blink | tee /tmp/blink.log
+
+      # iverilog exits 0 even when a testbench reports a mismatch, so fail here.
+      - name: Fail on any reported mismatch
+        run: |
+          if grep -aiE "FAIL|ERROR|MISMATCH" /tmp/*.log; then
+            echo "::error::a testbench reported a failure"
+            exit 1
+          fi
+          echo "all testbenches clean"

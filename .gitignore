@@ -1,5 +1,26 @@
+# Build output — everything in here is regenerable with `make`
 build/
+
+# Toolchain / simulator artifacts, wherever they land
+*.vvp
 *.vcd
 *.fs
-*.json
-*.vvp
+*.fst
+*.ghw
+*_pnr.json
+*.yosys.log
+*_pnr.log
+
+# Verilator
+obj_dir/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
