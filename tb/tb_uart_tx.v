@@ -1,28 +1,143 @@
-// tb_uart_tx.v -- STUB. The testbench comes before the module (rule 1).
+// tb_uart_tx.v -- the testbench comes before the module (rule 1).
 //
-// src/uart_tx.v does not exist yet. This file is the specification for it:
-// write the checks here first, watch them fail to compile, then write the DUT.
+// SPEC LIVES IN THE VAULT, NOT HERE.
 //
-// What it has to prove:
-//   1. Frame shape -- idle high, one start bit (0), 8 data bits LSB first,
-//      one stop bit (1). Sample at the middle of each bit, not the edge.
-//   2. Baud timing -- at 27 MHz with divisor 234, one bit is 234 clocks.
-//      27e6 / 115200 = 234.375, so the 234 rounding is 0.16% error. Check that
-//      the accumulated skew across a whole 10-bit frame is still well inside
-//      half a bit period; that is the claim the divisor rests on.
-//   3. Back-to-back bytes -- `busy` high for exactly the frame, `start`
-//      ignored while busy, and the next byte's start bit lands where expected.
-//   4. A receiver model in the testbench that decodes the line back to a byte
-//      and compares. Self-checking: print PASS, or the specific byte that
-//      came back wrong. Never print "done".
+//   "Phase 1 UART lab" section 6.5 is the source of truth for this file:
+//   the five checks, the frame around them, the behavioural receiver model,
+//   the build order, and the table of test byte values (0x00, 0xFF, 0x55,
+//   0xAA, 0x41) with the reason each one is there.
+//
+//   Section 6.4 covers shrinking DIV for simulation -- and the trap that
+//   makes it dangerous: a baud counter declared too narrow passes every
+//   test at DIV=8 and fails on the board. 234 needs 8 bits.
+//
+//   Section 6.3 lists the three synthesis traps in uart_tx itself.
 //
 // Run with: make sim TOP=uart_tx
+// Expected right now: FAIL, no checks performed. That is the correct
+// starting state -- src/uart_tx.v drives nothing, so tx is x.
+
+// tb_uart_tx.v -- self-checking, per rule 1.
+// SPEC: "Phase 1 UART lab" section 6.5. Do not restate it here.
 
 `timescale 1ns/1ps
 
 module tb_uart_tx;
+
+    // ---- knobs -----------------------------------------------------------
+    localparam integer PERIOD  = 37;   // ns. 27 MHz is 37.037 -- see 6.5 item 2
+    localparam integer DIV     = 234;    // shrunk for sim; 6.4 wants 234 too
+    localparam integer N_BYTES = 5;    // 0x00 0xFF 0x55 0xAA 0x41
+
+    // ---- clock -----------------------------------------------------------
+    reg clk = 1'b0;
+    always #(PERIOD/2.0) clk = ~clk;
+
+    // ---- DUT -------------------------------------------------------------
+    reg        rst_n = 1'b0;
+    reg  [7:0] data  = 8'h00;
+    reg        send  = 1'b0;
+    wire       busy;
+    wire       tx;
+
+    uart_tx #(.DIV(DIV)) dut (
+        .clk(clk), .rst_n(rst_n), .data(data), .send(send),
+        .busy(busy), .tx(tx)
+    );
+
+    // ---- bookkeeping -----------------------------------------------------
+    integer errors = 0;
+    integer checks = 0;
+    reg [7:0] got;                   // what recv decoded
+
+    task check(input [127:0] label, input cond);
+        begin
+            checks = checks + 1;
+            if (cond !== 1'b1) begin                 // !== so x fails, not passes
+                $display("FAIL %0s at %0t", label, $time);
+                errors = errors + 1;
+            end
+        end
+    endtask
+
+    task send_byte(input [7:0] body);   // send the byte
+        begin
+            data = body;       // the DUT copies data into shreg when it loads
+            @(negedge clk);    // change send away from the rising edge the DUT reads on
+            send <= 1'b1;      // says go
+            @(negedge clk);    // one rising edge happens in between, so the DUT sees send high once
+            send = 1'b0;       // a one-clock pulse, not held
+        end
+    endtask
+
+    task recv(output [7:0] got);   // stores the byte received
+        integer i;
+        begin
+            @(negedge tx);
+            repeat (DIV/2) @(posedge clk);
+            for (i = 0; i < 8; i = i + 1) begin
+                repeat (DIV) @(posedge clk);
+                got[i] = tx;
+            end
+        end
+    endtask
+
+    task test_byte(input [7:0] body);
+        begin
+            fork
+                begin
+                    send_byte(body);
+                    check("busy rose", busy === 1'b1);
+                end
+                recv(got);
+            join
+
+            check("decode", got === body);
+            wait (!busy);
+            check("busy fell", busy === 1'b0);
+        end
+    endtask
+
+    // ---- watchdog --------------------------------------------------------
+    // Longest legitimate run: N_BYTES frames of 10 bits, +2 bits slack each,
+    // plus ~20 bit-times of reset and settling. Scales with DIV automatically.
+
+    localparam integer TIMEOUT = (N_BYTES*12 + 20) * DIV * PERIOD;
+
     initial begin
-        $display("tb_uart_tx: STUB -- no checks yet. See the header of this file.");
+        #TIMEOUT;
+        $display("FAIL tb_uart_tx: TIMEOUT at %0t -- DUT never finished", $time);
         $finish;
     end
+
+    // ---- main ------------------------------------------------------------
+    initial begin
+        $dumpfile("build/uart_tx.vcd");
+        $dumpvars(0, tb_uart_tx);      // 0 = this scope and everything below it
+
+        repeat (4) @(negedge clk);     // release away from a posedge
+        rst_n = 1'b1;
+        repeat (4) @(negedge clk);
+
+        check("idle high", tx === 1'b1);
+
+        test_byte(8'h00);
+        test_byte(8'hff);
+        test_byte(8'h55);
+        test_byte(8'hAA);
+        test_byte(8'h41);
+    
+        // tx returns high and STAYS high
+        check("idle after", tx === 1'b1);
+        repeat (2*DIV) @(posedge clk);
+        check("still idle", tx === 1'b1);
+
+        $display("");
+        if      (checks == 0) $display("FAIL tb_uart_tx: no checks performed");
+        else if (errors == 0) $display("PASS tb_uart_tx: %0d checks", checks);
+        else                  $display("FAIL tb_uart_tx: %0d of %0d checks failed",
+                                       errors, checks);
+        $finish;
+    end
+
 endmodule
