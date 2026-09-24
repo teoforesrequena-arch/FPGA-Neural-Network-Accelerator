@@ -1,0 +1,30 @@
+// Tang Nano 9K -- pin constraints, UART variant
+// Same as tangnano9k.cst plus the serial pin. Used for any TOP named uart_*;
+// the Makefile picks it automatically. Top modules using it declare:
+//   clk, rst_n, btn, led[5:0], tx
+// Board: Sipeed Tang Nano 9K, Gowin GW1NR-9C (GW1NR-LV9QN88PC6/I5)
+// Source: Sipeed wiki + Lushay Labs examples.
+//
+// NOTE: the six LEDs are ACTIVE LOW -- driving a pin to 0 lights it.
+//       Every design here keeps that inversion in one place: `assign led = ~pattern;`
+
+IO_LOC  "clk"   52;              // 27 MHz onboard crystal
+IO_PORT "clk"   PULL_MODE=UP;
+
+IO_LOC  "rst_n" 4;               // S1 button, active low
+IO_PORT "rst_n" PULL_MODE=UP;
+
+IO_LOC  "btn"   3;               // S2 button, active low (asynchronous -- needs a synchroniser)
+IO_PORT "btn"   PULL_MODE=UP;
+
+IO_LOC  "led[0]" 10;
+IO_LOC  "led[1]" 11;
+IO_LOC  "led[2]" 13;
+IO_LOC  "led[3]" 14;
+IO_LOC  "led[4]" 15;
+IO_LOC  "led[5]" 16;
+
+// UART to the onboard USB-serial bridge (BL702 chip -> USB-C -> laptop)
+IO_LOC  "tx" 17;                 // FPGA -> laptop
+IO_PORT "tx" PULL_MODE=UP;       // idle-high even before the design is loaded
+// IO_LOC "rx" 18;               // laptop -> FPGA, for uart_rx later

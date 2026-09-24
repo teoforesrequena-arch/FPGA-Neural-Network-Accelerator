@@ -21,6 +21,5 @@ IO_LOC  "led[3]" 14;
 IO_LOC  "led[4]" 15;
 IO_LOC  "led[5]" 16;
 
-// UART to the onboard USB-serial bridge -- Phase 1, not used yet
-// IO_LOC "uart_tx" 17;
-// IO_LOC "uart_rx" 18;
+// UART pins live in tangnano9k_uart.cst -- a separate file, because nextpnr
+// objects to a constraint naming a port the design does not have.

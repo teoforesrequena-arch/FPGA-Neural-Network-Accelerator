@@ -7,6 +7,7 @@
 #   make flash TOP=blink        load into SRAM (gone at power cycle)
 #   make flash TOP=button_demo SAFE=0   same, but bypass the synchroniser (the broken one)
 #   make flash-perm TOP=blink   write to SPI flash (survives power cycle)
+#   make flash TOP=uart_tx_top  send 'A' over USB serial -- picks tangnano9k_uart.cst automatically
 #   make timing W=32            report max frequency for a W-bit adder path
 #   make check                  is the toolchain actually installed
 #   make clean
@@ -20,13 +21,16 @@ SAFE   ?= 1          # button_demo only: 1 = two-flop synchroniser, 0 = raw pin 
 
 DEVICE := GW1NR-LV9QN88PC6/I5
 FAMILY := GW1N-9C
-CST    := tangnano9k.cst
+# Any TOP starting uart_ gets the constraint file with the serial pin enabled.
+# The others keep the four-port file -- nextpnr objects to a .cst naming a port the design lacks.
+CST    := $(if $(filter uart_%,$(TOP)),tangnano9k_uart.cst,tangnano9k.cst)
 BOARD  := tangnano9k
 FREQ   := 27          # the onboard crystal. Without this nextpnr checks against its 12 MHz default and every report lies.
 BUILD  := build
 
 # Every design that touches the board pulls in sync2.v -- harmless when unused.
-SRC := src/$(TOP).v src/sync2.v
+# uart_*.v is pulled in too, so a top module can instantiate uart_tx. sort removes duplicates.
+SRC := $(sort src/$(TOP).v src/sync2.v $(wildcard src/uart_*.v))
 TB  := tb/tb_$(TOP).v
 
 .PHONY: sim wave synth pnr bit flash flash-perm timing latch check clean vectors
@@ -37,7 +41,7 @@ $(BUILD):
 # ---- fast loop: simulation ------------------------------------------------
 
 sim: | $(BUILD)
-	iverilog -g2012 -o $(BUILD)/$(TOP).vvp $(TB) src/$(TOP).v $(wildcard src/sync2.v)
+	iverilog -g2012 -y src -o $(BUILD)/$(TOP).vvp $(TB) src/$(TOP).v $(wildcard src/sync2.v)
 	vvp $(BUILD)/$(TOP).vvp
 
 wave: sim
