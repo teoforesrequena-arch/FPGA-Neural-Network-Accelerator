@@ -36,6 +36,9 @@ jobs:
       - name: make sim TOP=blink
         run: make sim TOP=blink | tee /tmp/blink.log
 
+      - name: make sim TOP=uart_tx
+        run: make sim TOP=uart_tx | tee /tmp/uart_tx.log
+
       # iverilog exits 0 even when a testbench reports a mismatch, so fail here.
       - name: Fail on any reported mismatch
         run: |
