@@ -8,8 +8,10 @@ leave a commit history someone can read.**
 1. **Simulate before you synthesise.** On a laptop you can see every wire; on
    the board you're nearly blind — it works or it doesn't, and finding out why
    is slow. *If a module has no testbench, it does not exist.*
-2. **Fixed-point from day one.** Four digits before the point, four after.
-   Floating point on a small FPGA eats a month and teaches nothing extra.
+2. **Fixed-point from day one.** Integers, never floating point — it eats a
+   month on a small FPGA and teaches nothing extra. Start at Q4.4; the final
+   design tunes the format per tensor (W1 Q1.7, W2 Q2.6, activations Q4.4),
+   which recovered what Q4.4-everywhere lost. See the README's number-format table.
 3. **Commit daily, write the README as you go.** The repo is the artifact.
 4. **Build up, never down.** One MAC cell, then 4×4, then 8×8. Never start by
    writing the whole array and debugging it whole.
