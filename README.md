@@ -12,6 +12,18 @@ A 784 -> 64 -> 10 network runs on a 4x4 systolic array, in 8-bit integers.
 **Status:** working on the physical board since 30 December 2026. 200 test images, 200 correct, no
 difference from the Python model. In simulation, all 10,000 test images match it on all 10 raw scores.
 
+| At a glance | |
+|---|---|
+| Accuracy, 10,000 test images | **97.61%** in 8-bit integers (float32: 97.60%), in simulation |
+| On the physical board | **200 of 200** correct, identical to the Python model |
+| Speed, compute only | **2,081 images/s** at 27 MHz |
+| Speed, end to end | **14 images/s**, limited by the serial cable |
+| Laptop CPU, one image at a time | 145,000 images/s, about 70x faster than the board |
+| Chip used | 16 of 40 multipliers, 37% of the logic, **100% of the block RAM** |
+| Power | not measured |
+
+How each number was obtained: [Results](#results). What does not work: [Limitations](#limitations).
+
 ![The drawing page: a hand-drawn 3 on the left, the answer 3 and the ten scores on the right](docs/draw.png)
 
 *`make draw`. This screenshot was taken with the simulated board; the page is the same with the real one.*
@@ -106,7 +118,7 @@ The CPU is about 70x faster on single images and 1,700x faster in batches. This 
 | | Used | Available | |
 |---|---|---|---|
 | LUT4 | 3,206 | 8,640 | 37% |
-| DFF | 1,409 | 6,480 | 21% |
+| DFF | 1,409 | 6,480 | 22% |
 | MULT9X9 | 16 | 40 | 40% |
 | BSRAM | 26 | 26 | **100%** |
 | f_max, post-route | 54 to 62 MHz over 3 seeds | needs 27 | see limitations |
