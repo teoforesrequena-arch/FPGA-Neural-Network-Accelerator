@@ -19,6 +19,9 @@ jobs:
         run: |
           python3 tb/gen_vectors.py
           git diff --exit-code -- tb/add8_vectors.txt
+          sudo apt-get install -y python3-numpy
+          make model
+          git diff --exit-code -- tb/array_n2.mem tb/array_n4.mem tb/array_n8.mem
 
       # Self-checking testbenches. A failure prints and the grep below catches it.
       - name: make sim TOP=traffic
@@ -38,6 +41,45 @@ jobs:
 
       - name: make sim TOP=uart_tx
         run: make sim TOP=uart_tx | tee /tmp/uart_tx.log
+
+      - name: make sim TOP=uart_rx
+        run: make sim TOP=uart_rx | tee /tmp/uart_rx.log
+
+      - name: make sim TOP=uart_loopback
+        run: make sim TOP=uart_loopback | tee /tmp/uart_loopback.log
+
+      - name: make sim TOP=pe
+        run: make sim TOP=pe | tee /tmp/pe.log
+
+      - name: make sim TOP=delay_line
+        run: make sim TOP=delay_line | tee /tmp/delay_line.log
+
+      - name: make sim TOP=array
+        run: make sim TOP=array | tee /tmp/array.log
+
+      - name: make sim TOP=ram_sdp
+        run: make sim TOP=ram_sdp | tee /tmp/ram_sdp.log
+
+      - name: make sim TOP=uart_array
+        run: make sim TOP=uart_array | tee /tmp/uart_array.log
+
+      - name: make sim TOP=mnist_core
+        run: make sim TOP=mnist_core | tee /tmp/mnist_core.log
+
+      - name: make sim TOP=mnist_top
+        run: make sim TOP=mnist_top | tee /tmp/mnist_top.log
+
+      # Verilator: the same add8 vectors through the compiled simulator.
+      # The harness exits non-zero on any mismatch, so this step fails by itself.
+      - name: Install verilator
+        run: sudo apt-get install -y verilator
+
+      - name: make verilate
+        run: make verilate | tee /tmp/verilate.log
+
+      # The whole board, weights loaded over its serial pins, against the Python model.
+      - name: make testset (500 images)
+        run: set -o pipefail; make testset LIMIT=500 | tee /tmp/testset.log
 
       # iverilog exits 0 even when a testbench reports a mismatch, so fail here.
       - name: Fail on any reported mismatch

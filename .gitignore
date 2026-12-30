@@ -18,9 +18,16 @@ obj_dir/
 __pycache__/
 *.pyc
 .venv/
+board-results.txt
 
 # Editors and OS
 .DS_Store
 .vscode/
 .idea/
 *.swp
+
+# Personal assistant preferences, not shared
+CLAUDE.local.md
+
+# MNIST, downloaded on first use
+data/

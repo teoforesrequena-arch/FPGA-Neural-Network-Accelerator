@@ -13,11 +13,11 @@ Digital design theory (Mutlu's DDCA lectures 1–6) and HDLBits through the whol
 - [x] yosys / nextpnr / apicula installed, blink synthesised and flashed
 - [x] Three f_max numbers from `make timing` at W=8, 32, 64, plus the pipelined W=64
 - [x] `button_demo` flashed both ways — synchroniser on and off
-- [ ] Verilator running one trivial testbench with a readable waveform
+- [x] Verilator running one trivial testbench with a readable waveform
 - [ ] **UART working both directions** — laptop → board → laptop
-  - [ ] `uart_tx` — baud counter + shift-out FSM, testbench first
-  - [ ] Flash it sending one byte on a timer; `screen /dev/cu.usbserial-* 115200` sees it
-  - [ ] `uart_rx` — start-bit detect, mid-bit sample, **RX pin through `sync2.v` first**
+  - [x] `uart_tx` — baud counter + shift-out FSM, testbench first
+  - [x] Flash it sending one byte on a timer; `screen /dev/cu.usbserial-* 115200` sees it
+  - [x] `uart_rx` — start-bit detect, mid-bit sample, **RX pin through `sync2.v` first**
   - [ ] Loopback: type a character, get the same character back
 
 > UART needs no PLL and no second clock domain. 27 MHz ÷ 115200 = 234.375, so a
@@ -30,25 +30,25 @@ underestimates it; nobody skips it successfully.
 ## Phase 2 — The array *(~6 weeks)*
 
 - [ ] Read the Telesens systolic-array article properly
-- [ ] One fixed-point multiply-accumulate cell, with a passing testbench
-- [ ] 4×4 array
-- [ ] 8×8 array with correct data staging — getting the skewed input timing right
+- [x] One fixed-point multiply-accumulate cell, with a passing testbench
+- [x] 4×4 array *(simulated; on the board: `host/array_test.py`)*
+- [x] 8×8 array *(passes in simulation; does not fit the board, see README)* with correct data staging — getting the skewed input timing right
       is the actual difficulty
-- [ ] Every module has a passing testbench *before* it touches the board
+- [x] Every module has a passing testbench *before* it touches the board
 
 ## Phase 3 — Real weights, real inference *(~8 weeks)*
 
-- [ ] Train an MNIST network in PyTorch — 784 → 64 → 10 is plenty
-- [ ] Quantisation script: float32 → fixed-point, **measure the accuracy lost**
-- [ ] Weights loaded into the board's on-chip memory
-- [ ] Image streamed in over UART, prediction streamed back
+- [x] Train an MNIST network (plain numpy in the end) — 784 → 64 → 10 is plenty
+- [x] Quantisation script: float32 → fixed-point, **measure the accuracy lost**
+- [ ] Weights loaded into the board's on-chip memory *(works in simulation)*
+- [ ] Image streamed in over UART, prediction streamed back *(works in simulation)*
 - [ ] **First correct digit classified on hardware** ← the milestone that matters
 - [ ] Tiny CNN as a stretch goal, if the space allows
 
 ## Phase 4 — Measure and write up *(~4 weeks)*
 
 - [ ] Throughput — inferences per second
-- [ ] Resource usage — LUTs, DSP blocks, memory
+- [x] Resource usage — LUTs, DSP blocks, memory
 - [ ] Power estimate
 - [ ] **Comparison table against the same network on a laptop CPU**
 - [ ] README: architecture diagram, the numbers, an honest list of limitations

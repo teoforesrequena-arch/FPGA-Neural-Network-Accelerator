@@ -16,14 +16,14 @@ module uart_tx #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            bit_cnt  <= 1'b0;
+            bit_cnt  <= 4'd0;
             baud_cnt <= 8'd0;
             busy     <= 1'b0;
             shreg    <= 10'h3FF;
             tx       <= 1'b1;
         end else begin
             if (send && !busy) begin
-                bit_cnt  <= 1'b0;
+                bit_cnt  <= 4'd0;
                 baud_cnt <= 8'd0;
                 busy     <= 1'b1;
                 shreg    <= {1'b1, data, 1'b0};

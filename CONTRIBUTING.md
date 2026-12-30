@@ -13,8 +13,7 @@ leave a commit history someone can read.**
 3. **Commit daily, write the README as you go.** The repo is the artifact.
 4. **Build up, never down.** One MAC cell, then 4×4, then 8×8. Never start by
    writing the whole array and debugging it whole.
-5. **Log what broke, what the synthesis report said, and whether you'd happily
-   spend another six hours on it.**
+5. **Log what broke and what the synthesis report said.**
 6. **Don't read ahead of the build.** Theory gets pulled in when a phase asks
    for it.
 
